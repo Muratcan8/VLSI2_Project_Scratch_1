@@ -1,0 +1,35 @@
+#include <stdint.h>
+#include "config.h"  // provides UserBaseAddr as USER_DOMAIN_BASE_ADDR or similar
+
+// MAC unit register offsets
+#define MAC_BASE_ADDR   (0x20000000UL)   // croc_pkg::UserBaseAddr
+#define MAC_OPERAND_A   (*((volatile uint32_t *)(MAC_BASE_ADDR + 0x00)))
+#define MAC_OPERAND_B   (*((volatile uint32_t *)(MAC_BASE_ADDR + 0x04)))
+#define MAC_CONTROL     (*((volatile uint32_t *)(MAC_BASE_ADDR + 0x08)))
+#define MAC_RESULT      (*((volatile uint32_t *)(MAC_BASE_ADDR + 0x0C)))
+
+#define MAC_CTRL_ACCUMULATE (1u << 0)
+#define MAC_CTRL_CLEAR      (1u << 1)
+
+static inline void mac_clear(void) {
+    MAC_CONTROL = MAC_CTRL_CLEAR;
+}
+
+static inline void mac_accumulate(int8_t a, int8_t b) {
+    MAC_OPERAND_A = (uint32_t)(int32_t)a;
+    MAC_OPERAND_B = (uint32_t)(int32_t)b;
+    MAC_CONTROL   = MAC_CTRL_ACCUMULATE;
+}
+
+static inline int32_t mac_result(void) {
+    return (int32_t)MAC_RESULT;
+}
+
+// Example: dot product of two INT8 vectors of length N
+int32_t dot_product(const int8_t *a, const int8_t *b, int n) {
+    mac_clear();
+    for (int i = 0; i < n; i++) {
+        mac_accumulate(a[i], b[i]);
+    }
+    return mac_result();
+}
